@@ -1,0 +1,31 @@
+# Ignore Python virtual environments
+.venv/
+venv/
+
+# Ignore Python cache files
+__pycache__/
+*.pyc
+
+# Ignore large data files (should be mounted as volumes, not built into images)
+data/
+*.parquet
+*.csv
+
+# Ignore Hadoop binaries (downloaded at setup, not part of app)
+hadoop/
+
+# Ignore secrets and local environment configs
+.env
+
+# Ignore IDE and OS-specific files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Ignore logs and dbt build artifacts
+logs/
+*.log
+dbt_nyc_taxi/target/
+dbt_nyc_taxi/dbt_packages/
+dbt_nyc_taxi/logs/

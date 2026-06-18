@@ -1,0 +1,87 @@
+name: CI - Data Pipeline Quality
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  dbt-compile-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgis/postgis:15-3.3
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ride_hailing_db
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ride_hailing_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5433"
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ride_hailing_db
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: dbt debug (connection check)
+        run: |
+          cd dbt_nyc_taxi
+          dbt debug
+
+      - name: Load seed data
+        run: |
+          cd dbt_nyc_taxi
+          dbt seed
+
+      - name: dbt compile
+        run: |
+          cd dbt_nyc_taxi
+          dbt compile
+
+      - name: dbt run
+        run: |
+          cd dbt_nyc_taxi
+          dbt run
+
+      - name: dbt test
+        run: |
+          cd dbt_nyc_taxi
+          dbt test
+
+  lint-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install linter
+        run: pip install flake8
+
+      - name: Run flake8
+        run: flake8 scripts/ run_pipeline.py --max-line-length=100 --ignore=E402,W503

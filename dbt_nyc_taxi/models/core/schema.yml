@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: dim_location
+    description: "Taxi Zone location dimension — all unique pickup/drop-off location IDs from the trip data."
+    columns:
+      - name: location_id
+        description: "Unique Taxi Zone location ID (corresponds to TLC Zone lookup)."
+        tests:
+          - not_null
+          - unique
+
+  - name: dim_payment
+    description: "Payment type dimension — maps payment_type_id to human-readable payment method names."
+    columns:
+      - name: payment_type_id
+        description: "Payment type code (1=Credit Card, 2=Cash, 3=No Charge, 4=Dispute, 5=Unknown, 6=Voided Trip)."
+        tests:
+          - not_null
+          - unique
+      - name: payment_type_name
+        description: "Human-readable name for the payment type."
+
+  - name: dim_time
+    description: "Time dimension — granular date/time attributes extracted from trip pickup timestamps."
+    columns:
+      - name: datetime_id
+        description: "Unique pickup datetime (raw timestamp)."
+        tests:
+          - not_null
+          - unique
+      - name: hour
+        description: "Hour of the day (0–23)."
+      - name: day
+        description: "Day of the month (1–31)."
+      - name: day_of_week
+        description: "Numeric day of the week (0=Sunday, 6=Saturday)."
+      - name: day_name
+        description: "Full weekday name (e.g., 'Monday')."
+      - name: month
+        description: "Month number (1–12)."
+      - name: year
+        description: "Four-digit year."
+
+  - name: fact_trips
+    description: "Fact table containing individual taxi trip records with measures and foreign keys to all dimensions."
+    columns:
+      - name: trip_id
+        description: "Surrogate key (MD5 hash of vendor_id + pickup_datetime + dropoff_location_id)."
+        tests:
+          - not_null
+          - unique
+      - name: datetime_id
+        description: "Foreign key to dim_time."
+        tests:
+          - relationships:
+              to: ref('dim_time')
+              field: datetime_id
+      - name: pickup_location_id
+        description: "Foreign key to dim_location."
+        tests:
+          - relationships:
+              to: ref('dim_location')
+              field: location_id
+      - name: dropoff_location_id
+        description: "Foreign key to dim_location."
+        tests:
+          - relationships:
+              to: ref('dim_location')
+              field: location_id
+      - name: payment_type_id
+        description: "Foreign key to dim_payment."
+        tests:
+          - relationships:
+              to: ref('dim_payment')
+              field: payment_type_id
+      - name: vendor_id
+        description: "TPEP provider code."
+      - name: rate_code_id
+        description: "Rate code."
+      - name: passenger_count
+        description: "Number of passengers."
+      - name: trip_distance
+        description: "Trip distance in miles."
+      - name: fare_amount
+        description: "Time-and-distance fare."
+      - name: extra
+        description: "Extra charges."
+      - name: mta_tax
+        description: "MTA tax."
+      - name: tip_amount
+        description: "Tip amount."
+      - name: tolls_amount
+        description: "Tolls."
+      - name: improvement_surcharge
+        description: "Improvement surcharge."
+      - name: total_amount
+        description: "Total fare."
+      - name: congestion_surcharge
+        description: "Congestion surcharge."
+      - name: airport_fee
+        description: "Airport fee."
+      - name: trip_duration_minutes
+        description: "Computed trip duration in minutes (dropoff - pickup)."

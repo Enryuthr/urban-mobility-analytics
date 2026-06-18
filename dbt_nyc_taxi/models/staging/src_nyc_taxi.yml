@@ -1,0 +1,73 @@
+version: 2
+
+sources:
+  - name: nyc_taxi_source
+    database: "{{ env_var('POSTGRES_DB', 'ride_hailing_db') }}"
+    schema: staging
+    tables:
+      - name: stg_yellow_tripdata
+        description: "Raw taxi trip data loaded from Silver Delta layer into PostgreSQL."
+        columns:
+          - name: vendorid
+            description: "TPEP provider code."
+            tests:
+              - not_null
+              - accepted_values:
+                  values: [1, 2]
+                  config:
+                    severity: warn
+          - name: tpep_pickup_datetime
+            description: "Date and time when the meter was engaged"
+            tests:
+              - not_null
+          - name: tpep_dropoff_datetime
+            description: "Date and time when the meter was disengaged"
+            tests:
+              - not_null
+          - name: passenger_count
+            description: "Number of passengers in the vehicle"
+          - name: trip_distance
+            description: "Trip distance in miles"
+          - name: pulocationid
+            description: "Taxi Zone pickup location ID"
+            tests:
+              - not_null
+          - name: dolocationid
+            description: "Taxi Zone drop-off location ID"
+            tests:
+              - not_null
+          - name: ratecodeid
+            description: "Rate code."
+            tests:
+              - accepted_values:
+                  values: [1, 2, 3, 4, 5, 6]
+                  config:
+                    severity: warn
+          - name: store_and_fwd_flag
+            description: "Flag indicating whether trip data was stored and forwarded"
+          - name: payment_type
+            description: "Payment type code."
+            tests:
+              - not_null
+              - accepted_values:
+                  values: [1, 2, 3, 4, 5, 6]
+                  config:
+                    severity: warn
+          - name: fare_amount
+            description: "Time-and-distance fare calculated by the meter"
+          - name: extra
+            description: "Miscellaneous extras and surcharges"
+          - name: mta_tax
+            description: "$0.50 MTA tax automatically included in fare"
+          - name: tip_amount
+            description: "Tip amount (credit card tips auto-populated)"
+          - name: tolls_amount
+            description: "Total toll amount paid for the trip"
+          - name: improvement_surcharge
+            description: "$0.30 improvement surcharge assessed on trips"
+          - name: total_amount
+            description: "Total fare amount (fare + extras + taxes + tips + tolls + surcharges)"
+          - name: congestion_surcharge
+            description: "Congestion surcharge for trips in Manhattan below 96th St"
+          - name: airport_fee
+            description: "$1.25 airport fee for trips to/from JFK or Newark"

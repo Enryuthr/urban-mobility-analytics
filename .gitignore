@@ -1,0 +1,37 @@
+# Environment & Secrets
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Data Folders (DO NOT commit raw/cooked data)
+data/raw/
+data/bronze/
+data/silver/
+data/quarantine/
+data/postgres/
+*.parquet
+*.csv
+
+# IDE & Tools
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+logs/
+*.log
+
+# Hadoop binaries (download at setup time, never commit)
+hadoop/bin/
+
+# dbt artifacts
+dbt_nyc_taxi/target/
+dbt_nyc_taxi/dbt_packages/
+dbt_nyc_taxi/logs/
+
+# OS garbage
+Thumbs.db
+.DS_Store

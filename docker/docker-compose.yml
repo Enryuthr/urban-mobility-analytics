@@ -1,0 +1,38 @@
+services:
+  data-warehouse:
+    image: postgis/postgis:15-3.3
+    container_name: dwh_postgres
+    env_file:
+      - ../.env
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    shm_size: "1gb"
+    volumes:
+      - ../data/postgres:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - data_network
+
+  metabase:
+    # Pin to a specific version — never use :latest in production
+    image: metabase/metabase:v0.49.22
+    container_name: bi_metabase
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    depends_on:
+      data-warehouse:
+        condition: service_healthy
+    networks:
+      - data_network
+
+networks:
+  data_network:
+    name: internal_data_network
