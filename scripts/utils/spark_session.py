@@ -24,8 +24,8 @@ def setup_environment() -> None:
     os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
     os.environ.setdefault("HADOOP_HOME", str(hadoop_home))
     hadoop_bin = str(hadoop_home / "bin")
-    if hadoop_bin not in os.environ["PATH"]:
-        os.environ["PATH"] = f"{hadoop_bin};{os.environ['PATH']}"
+    if hadoop_bin not in os.environ["PATH"].split(os.pathsep):
+        os.environ["PATH"] = f"{hadoop_bin}{os.pathsep}{os.environ['PATH']}"
 
 
 def get_spark_memory() -> str:

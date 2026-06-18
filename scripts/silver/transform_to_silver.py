@@ -4,9 +4,11 @@ applies data quality checks and cleaning, and writes to the Silver Delta table.
 """
 import logging
 import argparse
+import shutil
 import sys
 from pathlib import Path
 
+from pyspark.errors import AnalysisException
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import col, current_timestamp
 
@@ -78,12 +80,23 @@ def transform_to_silver(spark: SparkSession, year: int, month: int) -> None:
     SILVER_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     # Write to Silver, overwriting the specific partition. This makes the step idempotent.
-    (df_silver.write
-        .format("delta") \
-        .mode("overwrite") \
-        .partitionBy("year", "month") \
-        .option("replaceWhere", f"year = {year} AND month = {month}") \
-        .save(str(SILVER_PATH)))
+    try:
+        (df_silver.write
+            .format("delta") \
+            .mode("overwrite") \
+            .partitionBy("year", "month") \
+            .option("replaceWhere", f"year = {year} AND month = {month}") \
+            .save(str(SILVER_PATH)))
+    except AnalysisException as exc:
+        logger.warning("Silver table layout is incompatible; rebuilding derived table. Error: %s", exc)
+        if SILVER_PATH.exists():
+            shutil.rmtree(SILVER_PATH)
+        (df_silver.write
+            .format("delta") \
+            .mode("overwrite") \
+            .partitionBy("year", "month") \
+            .option("overwriteSchema", "true") \
+            .save(str(SILVER_PATH)))
 
     logger.info(f"[5/5] SUCCESS: Transformed data for {year}-{month:02d} written to Silver layer.")
     logger.info(f"Location: {SILVER_PATH}")

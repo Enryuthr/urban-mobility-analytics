@@ -1,3 +1,41 @@
+x-airflow-common: &airflow-common
+  image: urban-mobility-airflow:latest
+  build:
+    context: ..
+    dockerfile: docker/airflow.Dockerfile
+  env_file:
+    - ../.env
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-metadata:5432/airflow
+    AIRFLOW__WEBSERVER__SECRET_KEY: local_airflow_secret_key
+    AIRFLOW__API__AUTH_BACKENDS: airflow.api.auth.backend.basic_auth,airflow.api.auth.backend.session
+    AIRFLOW_UID: "50000"
+    URBAN_MOBILITY_PROJECT_ROOT: /opt/airflow/project
+    URBAN_MOBILITY_PYTHON_BIN: python
+    URBAN_MOBILITY_DBT_BIN: dbt
+    POSTGRES_HOST: data-warehouse
+    POSTGRES_PORT: "5432"
+    SPARK_DRIVER_MEMORY: 4g
+  volumes:
+    - ../dags:/opt/airflow/dags
+    - ../scripts:/opt/airflow/project/scripts
+    - ../dbt_nyc_taxi:/opt/airflow/project/dbt_nyc_taxi
+    - ../data:/opt/airflow/project/data
+    - ../run_pipeline.py:/opt/airflow/project/run_pipeline.py
+    - ../run_dbt.py:/opt/airflow/project/run_dbt.py
+    - ../logs/airflow:/opt/airflow/logs
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on:
+    airflow-metadata:
+      condition: service_healthy
+    data-warehouse:
+      condition: service_healthy
+  networks:
+    - data_network
+
 services:
   data-warehouse:
     image: postgis/postgis:15-3.3
@@ -20,8 +58,87 @@ services:
     networks:
       - data_network
 
+  airflow-metadata:
+    image: postgres:15
+    container_name: airflow_metadata_postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_metadata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - data_network
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: airflow_init
+    restart: "no"
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username admin \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email admin@example.com \
+          --password admin || true
+
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: airflow_webserver
+    command: webserver
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      airflow-metadata:
+        condition: service_healthy
+      data-warehouse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail http://localhost:8080/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - data_network
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: airflow_scheduler
+    command: scheduler
+    restart: unless-stopped
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      airflow-metadata:
+        condition: service_healthy
+      data-warehouse:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname \"$${HOSTNAME}\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - data_network
+
   metabase:
-    # Pin to a specific version — never use :latest in production
     image: metabase/metabase:v0.49.22
     container_name: bi_metabase
     ports:
@@ -32,6 +149,10 @@ services:
         condition: service_healthy
     networks:
       - data_network
+
+volumes:
+  airflow_metadata:
+    name: urban_mobility_airflow_metadata
 
 networks:
   data_network:

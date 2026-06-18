@@ -37,8 +37,8 @@ DBT_BIN = os.getenv("URBAN_MOBILITY_DBT_BIN", "dbt")
 DBT_DIR = PROJECT_ROOT / "dbt_nyc_taxi"
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 
-YEAR = "{{ dag_run.conf.get('year', data_interval_start.strftime('%Y')) }}"
-MONTH = "{{ '%02d' | format(dag_run.conf.get('month', data_interval_start.strftime('%m')) | int) }}"
+YEAR = "{{ dag_run.conf['year'] if dag_run and dag_run.conf and 'year' in dag_run.conf else data_interval_start.strftime('%Y') }}"
+MONTH = "{{ '%02d' % (dag_run.conf['month'] | int) if dag_run and dag_run.conf and 'month' in dag_run.conf else data_interval_start.strftime('%m') }}"
 
 
 def _quote_path(path: Path | str) -> str:
@@ -82,7 +82,7 @@ with DAG(
     default_args=default_args,
     description="Monthly NYC taxi lakehouse pipeline: raw parquet to Delta, PostgreSQL, and dbt marts.",
     start_date=datetime(2024, 1, 1),
-    schedule="@monthly",
+    schedule=None,
     catchup=False,
     max_active_runs=1,
     tags=["urban_mobility", "nyc_taxi", "delta", "postgres", "dbt"],
@@ -96,7 +96,7 @@ with DAG(
             "set -euo pipefail\n"
             f"test -d {_quote_path(PROJECT_ROOT)}\n"
             f"test -d {_quote_path(DBT_DIR)}\n"
-            f"test -f {_quote_path(RAW_DATA_DIR / f'yellow_tripdata_{YEAR}-{MONTH}.parquet')}\n"
+            f"test -f {RAW_DATA_DIR}/yellow_tripdata_{YEAR}-{MONTH}.parquet\n"
             f"{shlex.quote(PYTHON_BIN)} --version\n"
             f"{shlex.quote(DBT_BIN)} --version"
         ),
