@@ -1,6 +1,8 @@
+# HALO BOBON
+
 # Urban Mobility Analytics: End-to-End Modern Data Stack
 
-Proyek ini membangun arsitektur data warehouse modern (*Modern Data Stack*) secara *end-to-end* untuk memproses, menyaring, mentransformasi, dan memvisualisasikan data perjalanan taksi New York City (**NYC Yellow Tripdata**) yang mencakup lebih dari **2,8 juta baris data**. 
+Proyek ini membangun arsitektur data warehouse modern (*Modern Data Stack*) secara *end-to-end* untuk memproses, menyaring, mentransformasi, dan memvisualisasikan data perjalanan taksi New York City (**NYC Yellow Tripdata**) yang mencakup lebih dari **2,8 juta baris data**.
 
 Sistem ini dirancang untuk mensimulasikan lingkungan produksi nyata menggunakan pemrosesan data besar (*Big Data processing*), pemodelan dimensi (*Dimensional Modeling*), dan otomatisasi alur kerja (*Data Pipeline Orchestration*).
 
@@ -69,13 +71,15 @@ urban-mobility-analytics/
 ```
 
 Cara Menjalankan Proyek secara Lokal
+
 1. Prasyarat Sistem
+
 - Docker Desktop terinstal dan berjalan.
 - ython 3.11+ terinstal.
 - Java JRE/JDK 11 atau 17 (Dibutuhkan oleh PySpark lokal).
 
 2. Menyalakan Infrastruktur (Docker)
-Masuk ke direktori docker dan jalankan container database serta alat BI:
+   Masuk ke direktori docker dan jalankan container database serta alat BI:
 
 ```text
 cd docker
@@ -83,30 +87,37 @@ docker-compose up -d
 ```
 
 3. Instalasi Dependensi Python
-Kembali ke direktori utama, aktifkan virtual environment, dan instal pustaka yang diperlukan:
+   Kembali ke direktori utama, aktifkan virtual environment, dan instal pustaka yang diperlukan:
+
 ```text
 cd ..
 .\.venv\Scripts\Activate.ps1   # Untuk Windows PowerShell
 pip install -r requirements.txt # Menginstal PySpark, Delta Lake, dbt Postgres, dan utilitas pendukung
 ```
+
 4. Eksekusi Transformasi dbt
-Masuk ke folder dbt dan jalankan kompilasi pipa data untuk membentuk tabel fakta dan dimensi:
+   Masuk ke folder dbt dan jalankan kompilasi pipa data untuk membentuk tabel fakta dan dimensi:
+
 ```text
 cd dbt_nyc_taxi
 dbt debug  # Verifikasi koneksi ke database warehouse
 dbt run    # Eksekusi pembuatan model Star Schema
 cd ..
 ```
+
 5. Mengaktifkan Otomatisasi Pipa Data (Orchestrator)
-Jalankan skrip penjadwal otomatis agar sistem berjalan di latar belakang secara mandiri setiap hari pukul 02:00 pagi:
+   Jalankan skrip penjadwal otomatis agar sistem berjalan di latar belakang secara mandiri setiap hari pukul 02:00 pagi:
+
 ```text
 cd scripts
 python run_pipeline.py
 ```
 
 ## Dashboard Analitik & Business Insights (Metabase)
+
 Dashboard Urban Mobility Analytics dapat diakses secara lokal melalui browser di alamat http://localhost:3000 dengan menghubungkannya ke container dwh_postgres pada port internal 5432.
 Dashboard dirancang menggunakan prinsip Piramida Terbalik (Executive Summary -> Time Trends -> Operational Breakdown):
+
 1. Executive KPI Cards (Top Row): Menampilkan metrik agregat utama secara instan seperti Total Trips (2,8 Juta+), Average Fare, Average Total Amount, dan Average Trip Distance.
 2. Peak Hour & Revenue Trends (Middle Row): Analisis grafik batang tren perjalanan per jam untuk mengidentifikasi jam sibuk komuter (puncak di jam 17:00 - 19:00) berdampingan dengan grafik garis tren pendapatan harian.
 3. Operational Insights (Bottom Row): Visualisasi Donut Chart untuk distribusi jenis pembayaran (didominasi oleh Kartu Kredit sebesar ~80%), performa omzet antar vendor armada, serta peringkat 10 lokasi penjemputan teratas (Hotspots Analysis).
